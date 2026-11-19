@@ -86,6 +86,7 @@ let print_percentiles json output hist outliers =
         gc_time = total_gc_time;
         gc_overhead;
         max_rss_kb = Olly_common.Process_poller.peak_rss ();
+        high_watermark_rss_kb = Olly_common.Process_poller.high_watermark_rss ();
         domain_stats;
         mean_latency;
         stddev_latency;
@@ -131,6 +132,9 @@ let print_percentiles json output hist outliers =
       (Olly_common.Process_poller.peak_rss ())
       (if Olly_common.Process_poller.peak_rss_excludes_ring () then ""
        else "\t(includes the runtime events ring buffer)");
+    Printf.fprintf oc "High watermark RSS (kB):\t%s\n"
+      (let hwm_kb = Olly_common.Process_poller.high_watermark_rss () in
+       if hwm_kb = -1 then "<unavailable>" else Int.to_string hwm_kb);
     Printf.fprintf oc "\n";
     Printf.fprintf oc "Per domain stats:\n";
     let data = ref [ [ "Domain"; "Wall"; "GC(s)"; "GC(%)" ] ] in

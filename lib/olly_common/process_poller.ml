@@ -8,9 +8,9 @@
    [rss_and_ring_kb] reports -1 and we record that the peak still
    includes the ring rather than silently reporting an inflated
    footprint. *)
-let sample_peak_rss ~pid ~ring_file ~peak_rss ~excludes_ring =
-  (* [hwm_kb] is currently ignored, left for further work *)
-  let rss_kb, ring_kb, _hwm_kb = Platform.get_rss_and_ring_kb ~pid ~ring_file in
+let sample_peak_rss ~pid ~ring_file ~peak_rss ~excludes_ring ~hwm =
+  let rss_kb, ring_kb, hwm_kb = Platform.get_rss_and_ring_kb ~pid ~ring_file in
+  if hwm_kb <> -1 then Atomic.set hwm hwm_kb;
   (* A live process always has a non-zero RSS, so zero means we could not read
      one — all but certainly because the process exited between the liveness
      check and here.  That is not a sample in which the ring went unattributed,
@@ -18,6 +18,7 @@ let sample_peak_rss ~pid ~ring_file ~peak_rss ~excludes_ring =
      so a single such sample at the end of an otherwise sound run would report
      the whole peak as untrustworthy. *)
   if rss_kb > 0 then begin
+    (* NB if [ring_kb=-1] for transient reasons, the following line is over-eager *)
     if ring_kb < 0 then Atomic.set excludes_ring false;
     let rss_kb =
       if ring_kb > 0 then
@@ -38,6 +39,7 @@ type t = {
   domain : unit Domain.t;
   alive : bool Atomic.t;
   peak_rss : int Atomic.t;
+  hwm : int Atomic.t;
   excludes_ring : bool Atomic.t;
 }
 
@@ -72,6 +74,7 @@ let start ~alive_check ~pid ~ring_file ~interval ~sample_rss =
   let stop_flag = Atomic.make false in
   let alive = Atomic.make true in
   let peak_rss = Atomic.make 0 in
+  let hwm = Atomic.make (-1) in
   let excludes_ring = Atomic.make true in
   let rec start_loop () =
     if not @@ Atomic.get stop_flag then (
@@ -79,7 +82,7 @@ let start ~alive_check ~pid ~ring_file ~interval ~sample_rss =
       Atomic.set alive still_alive;
       if still_alive then (
         if sample_rss then
-          sample_peak_rss ~pid ~ring_file ~peak_rss ~excludes_ring;
+          sample_peak_rss ~pid ~ring_file ~peak_rss ~hwm ~excludes_ring;
         sleep_at_least stop_flag interval;
         start_loop ()))
   in
@@ -87,26 +90,31 @@ let start ~alive_check ~pid ~ring_file ~interval ~sample_rss =
     Domain.spawn (fun () ->
         Fun.protect ~finally:(fun () -> Atomic.set alive false) start_loop)
   in
-  Atomic.set poller (Some { stop_flag; domain; alive; peak_rss; excludes_ring })
+  Atomic.set poller
+    (Some { stop_flag; domain; alive; peak_rss; excludes_ring; hwm })
+
+let get_poller () =
+  match Atomic.get poller with
+  | None -> failwith "Process poller not started"
+  | Some t -> t
 
 let is_alive () =
-  match Atomic.get poller with
-  | None -> failwith "Process poller not started"
-  | Some t -> Atomic.get t.alive
+  let t = get_poller () in
+  Atomic.get t.alive
 
 let peak_rss () =
-  match Atomic.get poller with
-  | None -> failwith "Process poller not started"
-  | Some t -> Atomic.get t.peak_rss
+  let t = get_poller () in
+  Atomic.get t.peak_rss
 
 let peak_rss_excludes_ring () =
-  match Atomic.get poller with
-  | None -> failwith "Process poller not started"
-  | Some t -> Atomic.get t.excludes_ring
+  let t = get_poller () in
+  Atomic.get t.excludes_ring
+
+let high_watermark_rss () =
+  let t = get_poller () in
+  Atomic.get t.hwm
 
 let stop () =
-  match Atomic.get poller with
-  | None -> failwith "Process poller not running"
-  | Some { stop_flag; domain; _ } ->
-      Atomic.set stop_flag true;
-      Domain.join domain
+  let { stop_flag; domain; _ } = get_poller () in
+  Atomic.set stop_flag true;
+  Domain.join domain

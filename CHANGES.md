@@ -1,4 +1,5 @@
 ### Unreleased
+* Report the kernel-maintained high watermark RSS of the process on Linux / Windows only (#168, @ngorogiannis)
 * Exclude the runtime events ring buffer from the max RSS reported by
   `gc-stats`, on Linux, macOS, Windows and FreeBSD. (#149, @ngorogiannis)
 * Document what `--emit-counters` emits, linking to the runtime tracing manual
