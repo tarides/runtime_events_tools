@@ -32,7 +32,7 @@ let freq_option =
   in
   Arg.(
     value
-    & opt positive_or_zero_float 0.1 (* Poll at 10Hz by default. *)
+    & opt positive_or_zero_float 0.01 (* Poll at 100Hz by default. *)
     & info [ "freq" ] ~docv:"freq" ~doc)
 
 let ring_wait_timeout_option =
