@@ -138,14 +138,6 @@ let close t =
 
 let[@inline] is_i32 (i : int) : bool = Int32.(to_int (of_int i) = i)
 
-(* Write an event header, then advance pos *)
-let[@inline] write_event_header buf ~words ~event_ty ~n_args ~thread_ref
-    ~name_ref =
-  let pos = B.pos buf in
-  B.put_event_header (B.bytes buf) ~pos ~words ~event_ty ~n_args ~thread_ref
-    ~name_ref;
-  B.advance buf 8
-
 (* Emit a span or instant event. Zero-allocation when name and thread are
    already interned (the common case after the first event). *)
 let emit_event t ~event_ty ~thread ~name ~ts =
@@ -155,7 +147,7 @@ let emit_event t ~event_ty ~thread ~name ~ts =
   let name_ref = str_ref_lookup t.strings name in
   let thread_ref = thr_ref_lookup t.threads thread in
   let words = 2 + thr_ref_size thread_ref + str_ref_words name_ref in
-  write_event_header t.buf ~words ~event_ty ~n_args:0
+  B.put_event_header t.buf ~words ~event_ty ~n_args:0
     ~thread_ref:(thr_ref_encode thread_ref)
     ~name_ref:(str_ref_encode name_ref);
   B.put_64 t.buf ts;
@@ -184,23 +176,19 @@ let counter t ~thread ~name ~ts ~value =
     2 + thr_ref_size thread_ref + str_ref_words name_ref + arg_words
     + 1 (* counter_id *)
   in
-  write_event_header t.buf ~words ~event_ty:1 ~n_args:1
+  B.put_event_header t.buf ~words ~event_ty:1 ~n_args:1
     ~thread_ref:(thr_ref_encode thread_ref)
     ~name_ref:(str_ref_encode name_ref);
   B.put_64 t.buf ts;
   thr_ref_write t.buf thread_ref;
   str_ref_write t.buf name_ref;
-  let arg_pos = B.pos t.buf in
   let v_enc = str_ref_encode v_ref in
   if is_i32 value then begin
-    B.put_arg_header_i32 (B.bytes t.buf) ~pos:arg_pos ~arg_words ~name_ref:v_enc
-      ~value;
-    B.advance t.buf 8;
+    B.put_arg_header_i32 t.buf ~arg_words ~name_ref:v_enc ~value;
     str_ref_write t.buf v_ref
   end
   else begin
-    B.put_arg_header_i64 (B.bytes t.buf) ~pos:arg_pos ~arg_words ~name_ref:v_enc;
-    B.advance t.buf 8;
+    B.put_arg_header_i64 t.buf ~arg_words ~name_ref:v_enc;
     str_ref_write t.buf v_ref;
     B.put_64 t.buf (Int64.of_int value)
   end;
