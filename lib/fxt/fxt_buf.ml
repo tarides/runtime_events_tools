@@ -51,12 +51,13 @@ let[@inline] bytes t = t.buf
      bits 24-31: thread ref index (0 for inline)
      bits 48-63: name string ref
 *)
-let[@inline] put_event_header buf pos size event_ty n_args thread_ref name_ref =
+let[@inline] put_event_header buf ~pos ~words ~event_ty ~n_args ~thread_ref
+    ~name_ref =
   put_raw_64_le buf pos
     Int64.(
       logor 4L (* record type = event *)
         (logor
-           (shift_left (of_int size) 4)
+           (shift_left (of_int words) 4)
            (logor
               (shift_left (of_int event_ty) 16)
               (logor
@@ -74,7 +75,7 @@ let[@inline] put_event_header buf pos size event_ty n_args thread_ref name_ref =
      bits 16-31: name string ref
      bits 32-63: int32 value
 *)
-let[@inline] put_arg_header_i32 buf pos arg_words name_ref value =
+let[@inline] put_arg_header_i32 buf ~pos ~arg_words ~name_ref ~value =
   put_raw_64_le buf pos
     Int64.(
       logor 1L (* arg type = int32 *)
@@ -91,7 +92,7 @@ let[@inline] put_arg_header_i32 buf pos arg_words name_ref value =
      bits  4-15: size in words
      bits 16-31: name string ref
 *)
-let[@inline] put_arg_header_i64 buf pos arg_words name_ref =
+let[@inline] put_arg_header_i64 buf ~pos ~arg_words ~name_ref =
   put_raw_64_le buf pos
     Int64.(
       logor 3L (* arg type = int64 *)
