@@ -42,22 +42,39 @@ val advance : t -> int -> unit
 val flush : t -> out_channel -> unit
 (** [flush t oc] writes all buffered data to [oc] and resets the position. *)
 
-val put_event_header : Bytes.t -> int -> int -> int -> int -> int -> int -> unit
-(** [put_event_header buf pos size event_ty n_args thread_ref name_ref] packs
-    and writes a 64-bit FXT event record header. Fields are:
-    - [size]: total record size in 8-byte words
+val put_event_header :
+  Bytes.t ->
+  pos:int ->
+  words:int ->
+  event_ty:int ->
+  n_args:int ->
+  thread_ref:int ->
+  name_ref:int ->
+  unit
+(** [put_event_header buf ~pos ~words ~event_ty ~n_args ~thread_ref ~name_ref]
+    packs and writes a 64-bit FXT event record header. Fields are:
+    - [words]: total record size in 8-byte words (in lower 12 bits)
     - [event_ty]: event type (0=instant, 1=counter, 2=duration_begin,
       3=duration_end)
     - [n_args]: number of arguments (0-15)
-    - [thread_ref]: thread reference index (0 for inline)
-    - [name_ref]: string reference for the event name *)
+    - [thread_ref]: thread reference index (0 for inline, in lower 8 bits)
+    - [name_ref]: string reference for the event name (in lower 16 bits) *)
 
-val put_arg_header_i32 : Bytes.t -> int -> int -> int -> int -> unit
-(** [put_arg_header_i32 buf pos arg_words name_ref value] packs and writes a
-    64-bit FXT argument header for a 32-bit integer argument. The [value] is
-    stored inline in the upper 32 bits of the header word. *)
+val put_arg_header_i32 :
+  Bytes.t -> pos:int -> arg_words:int -> name_ref:int -> value:int -> unit
+(** [put_arg_header_i32 buf ~pos ~arg_words ~name_ref ~value] packs and writes a
+    64-bit FXT argument header for a 32-bit integer argument. Fields are:
+    - [arg_words]: total argument size in 8-byte words, including the header and
+      the inline name string if any (in lower 12 bits)
+    - [name_ref]: string reference for the argument name (in lower 16 bits)
+    - [value]: argument value (in lower 32 bits), stored inline in the upper 32
+      bits of the header word *)
 
-val put_arg_header_i64 : Bytes.t -> int -> int -> int -> unit
-(** [put_arg_header_i64 buf pos arg_words name_ref] packs and writes a 64-bit
+val put_arg_header_i64 :
+  Bytes.t -> pos:int -> arg_words:int -> name_ref:int -> unit
+(** [put_arg_header_i64 buf ~pos ~arg_words ~name_ref] packs and writes a 64-bit
     FXT argument header for a 64-bit integer argument. The value must be written
-    separately as a following word. *)
+    separately as a following word. Fields are:
+    - [arg_words]: total argument size in 8-byte words, including the header,
+      the inline name string if any, and the value word (in lower 12 bits)
+    - [name_ref]: string reference for the argument name (in lower 16 bits) *)

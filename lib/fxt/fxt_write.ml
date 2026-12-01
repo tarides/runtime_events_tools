@@ -142,7 +142,8 @@ let[@inline] is_i32 (i : int) : bool = Int32.(to_int (of_int i) = i)
 let[@inline] write_event_header buf ~words ~event_ty ~n_args ~thread_ref
     ~name_ref =
   let pos = B.pos buf in
-  B.put_event_header (B.bytes buf) pos words event_ty n_args thread_ref name_ref;
+  B.put_event_header (B.bytes buf) ~pos ~words ~event_ty ~n_args ~thread_ref
+    ~name_ref;
   B.advance buf 8
 
 (* Emit a span or instant event. Zero-allocation when name and thread are
@@ -192,12 +193,13 @@ let counter t ~thread ~name ~ts ~value =
   let arg_pos = B.pos t.buf in
   let v_enc = str_ref_encode v_ref in
   if is_i32 value then begin
-    B.put_arg_header_i32 (B.bytes t.buf) arg_pos arg_words v_enc value;
+    B.put_arg_header_i32 (B.bytes t.buf) ~pos:arg_pos ~arg_words ~name_ref:v_enc
+      ~value;
     B.advance t.buf 8;
     str_ref_write t.buf v_ref
   end
   else begin
-    B.put_arg_header_i64 (B.bytes t.buf) arg_pos arg_words v_enc;
+    B.put_arg_header_i64 (B.bytes t.buf) ~pos:arg_pos ~arg_words ~name_ref:v_enc;
     B.advance t.buf 8;
     str_ref_write t.buf v_ref;
     B.put_64 t.buf (Int64.of_int value)
