@@ -9,6 +9,15 @@
  (modules run_domain_gc))
 
 (executable
+ (name run_domain_pool)
+ (modules run_domain_pool))
+
+(executable
+ (name test_gc_time_le_wall)
+ (modules test_gc_time_le_wall)
+ (libraries olly_gc_stats))
+
+(executable
  (name test_gc_no_outliers)
  (modules test_gc_no_outliers)
  (libraries olly_gc_stats))
