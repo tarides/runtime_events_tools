@@ -36,6 +36,9 @@ let domain_times =
   Array.init number_domains (fun _ ->
       { start_time = 0.; end_time = 0.; reliable = false })
 
+(* Due to domain index reuse, [domain_completed_times.(i)] accumulates
+   the lifetimes of the domains that occupied index [i] previously. *)
+let domain_completed_times = Array.make number_domains 0.
 let domain_gc_times = Array.make number_domains 0
 let domain_minor_words = Array.make number_domains 0
 let domain_promoted_words = Array.make number_domains 0
@@ -64,7 +67,8 @@ let elapsed t =
     in
     end_time -. start_time
 
-let domain_elapsed_times () = domain_times |> Array.map elapsed
+let domain_elapsed_times () =
+  Array.mapi (fun i t -> domain_completed_times.(i) +. elapsed t) domain_times
 
 let max_latency hist outliers =
   float_of_int (max (H.max hist) outliers.max) |> ms
@@ -95,7 +99,17 @@ let lifecycle domain_id ts lifecycle_event _data =
   | Runtime_events.EV_RING_STOP ->
       set_end_time wall_time ts;
       set_end_time domain_times.(domain_id) ts
-  | Runtime_events.EV_DOMAIN_SPAWN -> domain_times.(domain_id).start_time <- ts
+  | Runtime_events.EV_DOMAIN_SPAWN ->
+      let t = domain_times.(domain_id) in
+      if t.reliable then begin
+        (* The previous domain at this index terminated cleanly.
+           Accumulate its lifetime before starting the new one. *)
+        domain_completed_times.(domain_id) <-
+          domain_completed_times.(domain_id) +. elapsed t;
+        t.end_time <- 0.;
+        t.reliable <- false
+      end;
+      t.start_time <- ts
   | Runtime_events.EV_DOMAIN_TERMINATE ->
       set_end_time domain_times.(domain_id) ts
   | _ -> ()
