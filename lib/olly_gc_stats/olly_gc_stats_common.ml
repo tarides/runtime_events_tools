@@ -301,7 +301,9 @@ let validate_domain_alloc_stat (t : Json.Gc_stats.t)
     &&& check_range "0 <= promoted_pct <= 100" Format.pp_print_float ~lo:0.
           ~hi:100. da.promoted_pct
     &&& check_range "total <= t.total_heap" Format.pp_print_int ~lo:0
-          ~hi:(Float.to_int t.allocations.total_heap)
+          ~hi:
+            (t.allocations.total_heap |> Option.value ~default:0.
+           |> Float.to_int)
           da.total
     &&& check_range "minor <= t.minor_heap" Format.pp_print_int ~lo:0
           ~hi:(Float.to_int t.allocations.minor_heap)
@@ -331,6 +333,23 @@ let validate_domain_alloc_stats t opt =
 
 let current_version = 3
 
+let validate_total_heap (t : Json.Gc_stats.t) =
+  match (t.allocations.total_heap, t.allocations.major_heap) with
+  | Some total_heap, Some major_heap (* >= 5.3 *) ->
+      check_eq "total_heap = minor - promoted + major" Format.pp_print_int
+        ~expected:
+          (t.allocations.minor_heap -. t.allocations.promoted_words
+           +. major_heap
+          |> Float.to_int)
+        (Float.to_int total_heap)
+  | None, None -> (* < 5.3 *) Ok ()
+  | None, Some _ -> (* bad format *) Error [ "Missing allocations.total_heap" ]
+  | Some _, None ->
+      (* either a bad format or an old dev version: some dev versions used
+         to output this combo, but the computation was wrong; in either case,
+         we consider the stats as broken and fail *)
+      Error [ "Missing allocations.major_heap" ]
+
 let validate_json (t : Json.Gc_stats.t) =
   let domains = List.length t.domain_stats in
   check_range "1 <= version <= 3" Format.pp_print_int ~lo:1 ~hi:current_version
@@ -352,12 +371,7 @@ let validate_json (t : Json.Gc_stats.t) =
         Format.pp_print_float ~lo:t.min_latency ~hi:t.max_latency t.mean_latency
   &&& validate_outliers t t.outliers
   &&& validate_domain_alloc_stats t t.domain_alloc_stats
-  &&& check_eq "total_heap = minor - promoted + major" Format.pp_print_int
-        ~expected:
-          (t.allocations.minor_heap -. t.allocations.promoted_words
-           +. Option.value ~default:0. t.allocations.major_heap
-          |> Float.to_int)
-        (Float.to_int t.allocations.total_heap)
+  &&& validate_total_heap t
   &&& check_range "0 <= promoted_words <= minor_heap" Format.pp_print_float
         ~lo:0. ~hi:t.allocations.minor_heap t.allocations.promoted_words
   &&& check_range "0 <= promoted_pct <= 100" Format.pp_print_float ~lo:0.

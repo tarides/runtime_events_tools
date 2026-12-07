@@ -127,7 +127,7 @@ module Gc_stats = struct
   [@@@deriving.end]
 
   type allocations = {
-    total_heap : float0;
+    total_heap : float0 option; [@option]
     minor_heap : float0;
     major_heap : float0 option; [@option]
     promoted_words : float0;
@@ -142,7 +142,10 @@ module Gc_stats = struct
       { total_heap; minor_heap; major_heap; promoted_words; promoted_pct }
     in
     Jsont.Object.map ~kind:"Allocations" make
-    |> Jsont.Object.mem "total_heap" float0_jsont ~enc:(fun t -> t.total_heap)
+    |> Jsont.Object.mem "total_heap"
+         (Jsont.option float0_jsont)
+         ~enc:(fun t -> t.total_heap)
+         ~dec_absent:None ~enc_omit:Option.is_none
     |> Jsont.Object.mem "minor_heap" float0_jsont ~enc:(fun t -> t.minor_heap)
     |> Jsont.Object.mem "major_heap"
          (Jsont.option float0_jsont)
