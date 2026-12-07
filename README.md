@@ -26,7 +26,7 @@ Running `olly gc-stats` will report the GC running time and GC tail latency prof
 Note: all times are wall-clock and so include time spent blocking.
 
 ```bash
-$ olly gc-stats 'EXECUTABLE' # Use quotes for commands with arguments
+$ olly gc-stats -- EXECUTABLE [ARGS]...
 Execution times:
 Wall time (s):  114.15
 CPU time (s):   1012.84
@@ -99,12 +99,12 @@ and the [`Runtime_events`](https://ocaml.org/manual/latest/api/Runtime_events.ht
 API reference for what each one measures.
 
 ```bash
-$ olly trace --format=fuchsia menhir_sysver.trace 'menhir -v --table sysver.mly' # Fuchsia trace format
+$ olly trace --format=fuchsia menhir_sysver.trace -- menhir -v --table sysver.mly # Fuchsia trace format
 <snip>
 $ ls menhir_sysver.trace
 menhir_sysver.trace
 
-$ olly trace --format=json menhir_sysver.trace 'menhir -v --table sysver.mly' # Chrome tracing format
+$ olly trace --format=json menhir_sysver.trace -- menhir -v --table sysver.mly # Chrome tracing format
 <snip>
 $ ls menhir_sysver.trace
 menhir_sysver.trace
