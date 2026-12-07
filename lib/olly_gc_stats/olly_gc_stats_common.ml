@@ -373,6 +373,13 @@ let validate_json (t : Json.Gc_stats.t) =
 
 let singleton x = [ x ]
 
+(* Vendored version of In_channel.fold_lines (OCaml >= 5.1). *)
+(* TODO: remove when we drop OCaml 5.0 support. *)
+let rec in_channel_fold_lines f accu ic =
+  match Stdlib.input_line ic with
+  | line -> in_channel_fold_lines f (f accu line) ic
+  | exception End_of_file -> accu
+
 let validate_gc_stats jsonlines files =
   let pp_list =
     Format.pp_print_list ~pp_sep:Format.pp_print_space Format.pp_print_string
@@ -383,7 +390,7 @@ let validate_gc_stats jsonlines files =
        In_channel.with_open_bin file @@ fun ch ->
        let res =
          if jsonlines then
-           In_channel.fold_lines
+           in_channel_fold_lines
              (fun (n, acc) line ->
                let res =
                  line
