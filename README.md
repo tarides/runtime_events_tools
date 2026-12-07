@@ -14,69 +14,87 @@ The main tool is called `olly`, it provides a number of sub-commands for gatheri
 
 Running `olly gc-stats` will report the GC running time and GC tail latency profile of an OCaml executable.
 
-| Metric             | Description                                                                        |
-|--------------------|------------------------------------------------------------------------------------|
-| Wall time          | Real execution time of the program                                                 |
-| CPU time           | Total CPU time across all domains                                                  |
-| GC time            | Total time spent by the program performing garbage collection (major and minor)    |
-| GC overhead        | Percentage of time taken up by GC against the total execution time                 |
-| GC time per domain | Time spent by every domain performing garbage collection (major and minor cycles). |
-| GC latency profile | Mean, standard deviation and percentile latency profile of GC events.              |
+| Metric                 | Description                                                                        |
+|------------------------|------------------------------------------------------------------------------------|
+| Wall time              | Real execution time of the program                                                 |
+| CPU time               | Total CPU time across all domains                                                  |
+| GC time                | Total time spent by the program performing garbage collection (major and minor)    |
+| GC overhead            | Percentage of CPU time spent in GC                                                 |
+| Max RSS                | Max observed RSS over the run of the program                                       |
+| High watermark RSS     | OS reported max RSS peak over the run of the program (if available)                |
+| Per domain time        | Table of per domain id timings stats (Wall, GC)                                    |
+| GC latency profile     | Mean, standard deviation and percentile latency profile of GC events.              |
+| Total heap             | Total amount of words allocated in both minor and major heaps                      |
+| Minor heap             | Total amount of words allocated in minor heaps                                     |
+| Major heap             | Total amount of words allocated in the major heap (including promoted words)       |
+| Promoted words         | Total amount of words promoted from minor heaps to the major heap                  |
+| Per domain allocations | Table of per domain id allocation stats (Total, Minor, Major, Promoted)            |
+| Minor Gen, Major Gen   | Number of minor / major GC collections                                             |
+| Compactions            | Number of GC compactions                                                           |
+| Stats reliable         | May be false in case of imperfect event collection                                 |
 
-Note: all times are wall-clock and so include time spent blocking.
+Notes:
+- All times are wall-clock and so include time spent blocking.
+- Max RSS excludes the runtime events ring buffer footprint if the platform allows.
+- Max RSS is obtained via regular polls (use `--proc-stat-freq` to tweak), and thus may miss RSS peaks and be an underestimate.
+- At the time of writing this README, major heap words are underreported by the runtime (OCaml 5.3 to 5.5 at least) so Major heap can come out below Promoted words, and Total heap computation (`minor_heap - promoted_words + major_heap`) can underestimate.
 
 ```bash
 $ olly gc-stats -- EXECUTABLE [ARGS]...
 Execution times:
-Wall time (s):  114.15
-CPU time (s):   1012.84
-GC time (s):    173.08
-GC overhead (% of CPU time):    17.09%
+Wall time (s):  0.52
+CPU time (s):   1.43
+GC time (s):    0.73
+GC overhead (% of CPU time):    50.88%
+Max RSS (kB):   58896
+High watermark RSS (kB):        61400
 
-Per domain stats:
-Domain   Wall(s)         GC(s)   GC(%)
-0        114.15          11.52   10.10
-1        112.19          20.00   17.83
-2        112.19          20.64   18.40
-3        112.21          20.20   18.01
-4        112.19          20.33   18.12
-5        112.28          19.91   17.73
-6        112.20          20.32   18.11
-7        112.87          19.75   17.49
-8        112.57          20.41   18.13
+Per domain time:
+Domain   Wall   GC(s)   GC(%)
+0        0.52   0.29    54.56
+1        0.44   0.21    47.60
+2        0.47   0.23    49.86
 
 GC latency profile:
-#[Mean (ms):    4.95,    Stddev (ms):   5.58]
-#[Min (ms):     0.00,    max (ms):      72.55]
+#[Mean (ms):    0.27,    Stddev (ms):   0.59]
+#[Min (ms):     0.00,    max (ms):      4.08]
 
 Percentile       Latency (ms)
-25.0000          0.05
-50.0000          4.66
-60.0000          5.51
-70.0000          6.38
-75.0000          6.89
-80.0000          7.54
-85.0000          8.54
-90.0000          10.56
-95.0000          14.58
-96.0000          16.27
-97.0000          18.14
-98.0000          21.10
-99.0000          26.62
-99.9000          47.19
-99.9900          66.98
-99.9990          72.55
-99.9999          72.55
-100.0000         72.55
+25.0000          0.00
+50.0000          0.00
+60.0000          0.01
+70.0000          0.07
+75.0000          0.15
+80.0000          0.31
+85.0000          0.65
+90.0000          1.11
+95.0000          1.56
+96.0000          1.78
+97.0000          2.03
+98.0000          2.45
+99.0000          2.79
+99.9000          3.19
+99.9900          4.08
+99.9990          4.08
+99.9999          4.08
+100.0000         4.08
 
 GC allocations (in words):
-Total heap:	 501516808
-Minor heap:	 602373895
-Promoted words:	 100857087 (16.74%)
+Total heap:      293644385
+Minor heap:      301008700
+Major heap:      40680938
+Promoted words:  48045253 (15.96%)
 
-Minor Gen: 904 collections
+Per domain allocations:
+Domain   Total      Minor       Promoted   Major      Promoted(%)
+0        99567436   101778306   18112446   15901576   17.80
+1        97506200   99615197    15183210   13074213   15.24
+2        96570749   99615197    14749597   11705149   14.81
+
+Minor Gen: 475 collections
 Major Gen: 34 collections 0 forced collections
 Compactions: 0
+Stats reliable: true
 ```
 
 Note: if the GC pauses for longer than the histogram's highest bucket can record, the output will include a line of the form
@@ -116,11 +134,10 @@ Traces in either formats can be viewed in [perfetto trace viewer](https://ui.per
 
 ## Missed events
 
-If olly does not read a domain's ring buffer fast enough then some events will be lost, which is reported as `[ring_id=6] Lost 1584944 ring buffer words, stats not reliable`. If this occurs the results from olly *may* be inaccurate. There are several ways to fix this:
+If olly does not read a domain's ring buffer fast enough then some events will be lost, which is reported as `Lost 1584944 ring buffer words, stats not reliable` at the end of the run, `Stats reliable` is `false`, and the JSON output contains `event_words_lost`. If this occurs the results from olly *may* be inaccurate. There are several ways to fix this:
 
 1. Use `--freq` option to make olly read the ring buffer more frequently.
-2. Set `OCAMLRUNPARAM=e=20` to increase the size of the ring buffer.
-3. If events are being lost at startup, consider adding a brief sleep to the beginning of your program so olly has time to attach to it.
+2. Increase the size of the ring buffer (set `OCAMLRUNPARAM=e=N` in `--attach` mode or use `--log-wsize` option in exec mode).
 
 ## Dependencies & Building olly from source
 
