@@ -49,6 +49,13 @@ jobs:
             ocaml-compiler: "5.1"
           - os: windows-latest
             ocaml-compiler: "5.2"
+          # OCaml 5.0 doesn't build on ubuntu as of 26.04
+          # due to a gcc version bump.
+          - os: ubuntu-latest
+            ocaml-compiler: "5.0"
+        include:
+          - os: ubuntu-24.04
+            ocaml-compiler: "5.0"
 
     runs-on: ${{ matrix.os }}
 
