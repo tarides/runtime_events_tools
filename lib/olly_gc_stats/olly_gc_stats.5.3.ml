@@ -49,7 +49,8 @@ let print_per_domain_stats oc =
             ])
     (Array.combine domain_minor_words domain_promoted_words
     |> Array.combine domain_major_words);
-  print_table oc !data
+  print_table oc !data;
+  Printf.fprintf oc "\n"
 
 let print_percentiles json output hist outliers =
   let outlier_mean_ms = outlier_mean_ms outliers in
