@@ -7,6 +7,8 @@
 * Report lost words, not events (#126, @ngorogiannis) 
 * Count explicit GC calls (`Gc.compact`, `Gc.major`, `Gc.full_major`) made by any
   domain, not just the main one (#115, @ngorogiannis)
+* Count explicit `Gc.minor` calls, reported as `forced_minor` in the JSON
+  output and as forced minor collections in the text output (#116, @tmcgilchrist)
 * Check process status from a dedicated domain (#100, @ngorogiannis)
 * gc-stats no longer prints a (zeroed) stats block when the run fails; it now reports only the error (#100, @ngorogiannis)
 * Wait for the traced process to initialise its ring buffers (@ngorogiannis)

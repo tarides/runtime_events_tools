@@ -29,7 +29,7 @@ Running `olly gc-stats` will report the GC running time and GC tail latency prof
 | Major heap             | Total amount of words allocated in the major heap (including promoted words)       |
 | Promoted words         | Total amount of words promoted from minor heaps to the major heap                  |
 | Per domain allocations | Table of per domain id allocation stats (Total, Minor, Major, Promoted)            |
-| Minor Gen, Major Gen   | Number of minor / major GC collections                                             |
+| Minor Gen, Major Gen   | Number of minor / major GC collections, and how many were forced by an explicit `Gc` call |
 | Compactions            | Number of GC compactions                                                           |
 | Stats reliable         | May be false in case of imperfect event collection                                 |
 
@@ -91,7 +91,7 @@ Domain   Total      Minor       Promoted   Major      Promoted(%)
 1        97506200   99615197    15183210   13074213   15.24
 2        96570749   99615197    14749597   11705149   14.81
 
-Minor Gen: 475 collections
+Minor Gen: 475 collections 0 forced collections
 Major Gen: 34 collections 0 forced collections
 Compactions: 0
 Stats reliable: true

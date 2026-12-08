@@ -192,6 +192,7 @@ let print_percentiles json output hist outliers =
         collections =
           {
             minor = !minor_collections;
+            forced_minor = !forced_minor_collections;
             major = !major_collections;
             forced_major = !forced_major_collections;
             compactions = !compactions;
@@ -256,7 +257,8 @@ let print_percentiles json output hist outliers =
     Printf.fprintf oc "\n";
     print_global_allocation_stats oc;
     print_per_domain_stats oc;
-    Printf.fprintf oc "Minor Gen: %i collections\n" !minor_collections;
+    Printf.fprintf oc "Minor Gen: %i collections %i forced collections\n"
+      !minor_collections !forced_minor_collections;
     Printf.fprintf oc "Major Gen: %i collections %i forced collections\n"
       !major_collections !forced_major_collections;
     Printf.fprintf oc "Compactions: %i\n" !compactions;
@@ -269,8 +271,8 @@ let gc_stats ~ring_wait_timeout ~ring_wait_interval ~process_poller_sleep
   let hist = make_hist () in
   let outliers = make_outliers () in
   let runtime_begin ring_id ts phase =
-    (* The EV_EXPLICIT_GC_* spans wrap a user call to Gc.compact, Gc.major or
-       Gc.full_major, and are emitted only on the domain that made the call, so
+    (* The EV_EXPLICIT_GC_* spans wrap a user call to Gc.minor, Gc.compact,
+       Gc.major or Gc.full_major, and are emitted only on the domain that made the call, so
        they are counted whichever domain that is. EV_MINOR and EV_MAJOR_GC_STW
        below are global stop-the-world points that every live domain emits once
        per cycle, so counting ring 0 alone yields the cycle count. *)
@@ -278,6 +280,9 @@ let gc_stats ~ring_wait_timeout ~ring_wait_interval ~process_poller_sleep
 
     if phase == Runtime_events.EV_MINOR && ring_id == 0 then
       incr minor_collections;
+
+    if phase == Runtime_events.EV_EXPLICIT_GC_MINOR then
+      incr forced_minor_collections;
 
     (* Runtime_events.EV_MAJOR seems to correspond to any GC collection,
        be more specific and use stop-the-world phase done at the end of

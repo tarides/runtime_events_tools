@@ -59,6 +59,7 @@ module Gc_stats : sig
 
   type collections = {
     minor : int;
+    forced_minor : int;
     major : int;
     forced_major : int;
     compactions : int;

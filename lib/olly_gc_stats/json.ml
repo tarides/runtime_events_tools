@@ -191,6 +191,7 @@ module Gc_stats = struct
 
   type collections = {
     minor : int;
+    forced_minor : int;
     major : int;
     forced_major : int;
     compactions : int;
@@ -200,11 +201,12 @@ module Gc_stats = struct
   let _ = fun (_ : collections) -> ()
 
   let collections_jsont =
-    let make minor major forced_major compactions =
-      { minor; major; forced_major; compactions }
+    let make minor forced_minor major forced_major compactions =
+      { minor; forced_minor; major; forced_major; compactions }
     in
     Jsont.Object.map ~kind:"Collections" make
     |> Jsont.Object.mem "minor" Jsont.int ~enc:(fun t -> t.minor)
+    |> Jsont.Object.mem "forced_minor" Jsont.int ~enc:(fun t -> t.forced_minor)
     |> Jsont.Object.mem "major" Jsont.int ~enc:(fun t -> t.major)
     |> Jsont.Object.mem "forced_major" Jsont.int ~enc:(fun t -> t.forced_major)
     |> Jsont.Object.mem "compactions" Jsont.int ~enc:(fun t -> t.compactions)

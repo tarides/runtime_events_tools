@@ -38,6 +38,7 @@ let domain_gc_times = Array.make number_domains 0
 let domain_minor_words = Array.make number_domains 0
 let domain_promoted_words = Array.make number_domains 0
 let minor_collections = ref 0
+let forced_minor_collections = ref 0
 let major_collections = ref 0
 let forced_major_collections = ref 0
 let compactions = ref 0
@@ -378,6 +379,8 @@ let validate_json (t : Json.Gc_stats.t) =
         ~hi:100. t.allocations.promoted_pct
   &&& check_range "0 <= collections.minor" Format.pp_print_int ~lo:0
         ~hi:Int.max_int t.collections.minor
+  &&& check_range "0 <= collections.forced_minor" Format.pp_print_int ~lo:0
+        ~hi:Int.max_int t.collections.forced_minor
   &&& check_range "0 <= collections.major" Format.pp_print_int ~lo:0
         ~hi:Int.max_int t.collections.major
   &&& check_range "0 <= collections.forced_major" Format.pp_print_int ~lo:0

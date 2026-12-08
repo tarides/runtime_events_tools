@@ -12,6 +12,7 @@ let work () =
       acc := Array.make 8 i :: !acc
     done;
     ignore (Sys.opaque_identity !acc);
+    Gc.minor ();
     Gc.full_major ();
     Gc.compact ()
   done

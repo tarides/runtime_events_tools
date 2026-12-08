@@ -1,11 +1,11 @@
 (* Regression test for the collection counters reported by [olly gc-stats].
 
    The EV_EXPLICIT_GC_* phases are emitted only on the domain that called
-   Gc.compact / Gc.major / Gc.full_major, so counting them on domain index 0
+   Gc.minor / Gc.compact / Gc.major / Gc.full_major, so counting them on domain index 0
    alone reports zero whenever the caller is not the main domain.
 
-   test_explicit_gc.exe makes five Gc.full_major and five Gc.compact calls
-   from a spawned domain, so both counters must read 5. *)
+   test_explicit_gc.exe makes five each of Gc.minor, Gc.full_major and
+   Gc.compact calls from a spawned domain, so all three counters must read 5. *)
 
 let expected_calls = 5
 let workload = "./test_explicit_gc.exe"
@@ -74,8 +74,7 @@ let explicit_gc_counted () =
   let status, err = run_olly ~olly ~json_out in
   (match status with
   | Unix.WEXITED 0 -> ()
-  | s ->
-      Alcotest.failf "%s %s@\nstderr:@\n%s" olly (status_to_string s) err);
+  | s -> Alcotest.failf "%s %s@\nstderr:@\n%s" olly (status_to_string s) err);
   let text =
     match read_file json_out with
     | t -> t
@@ -85,6 +84,9 @@ let explicit_gc_counted () =
   in
   Sys.remove json_out;
   let json = parse_json ~text in
+  Alcotest.(check int)
+    "forced minor collections from a non-main domain" expected_calls
+    (collection_count ~text json "forced_minor");
   Alcotest.(check int)
     "compactions from a non-main domain" expected_calls
     (collection_count ~text json "compactions");
@@ -97,6 +99,8 @@ let () =
   run "GC counters"
     [
       ( "collections",
-        [ test_case "explicit GC from a spawned domain" `Quick explicit_gc_counted ]
-      );
+        [
+          test_case "explicit GC from a spawned domain" `Quick
+            explicit_gc_counted;
+        ] );
     ]
