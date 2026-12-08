@@ -79,7 +79,9 @@ let print_percentiles json output hist outliers =
   in
   let oc = match output with Some s -> open_out s | None -> stderr in
   let real_time = elapsed wall_time in
-  let total_gc_time = to_sec @@ Array.fold_left ( + ) 0 domain_gc_times in
+  let total_gc_time =
+    Array.fold_left ( + ) 0 domain_gc_times |> float_of_int |> ns_to_s
+  in
 
   let total_cpu_time = ref 0. in
   let domain_elapsed_times = domain_elapsed_times () in
@@ -93,8 +95,8 @@ let print_percentiles json output hist outliers =
     ap;
 
   let gc_overhead = total_gc_time /. !total_cpu_time *. 100. in
-  let stddev_latency = H.stddev hist |> ms in
-  let min_latency = float_of_int (H.min hist) |> ms in
+  let stddev_latency = H.stddev hist |> ns_to_ms in
+  let min_latency = float_of_int (H.min hist) |> ns_to_ms in
   let minor_words = ref 0.0 in
   let major_words = ref 0.0 in
   let promoted_words = ref 0.0 in
@@ -113,7 +115,7 @@ let print_percentiles json output hist outliers =
       percentiles |> Array.to_seq
       |> Seq.map (fun percentile ->
           let value =
-            H.value_at_percentile hist percentile |> float_of_int |> ms
+            H.value_at_percentile hist percentile |> float_of_int |> ns_to_ms
           in
           (Printf.sprintf "%.4f" percentile, value))
       |> List.of_seq
@@ -123,12 +125,10 @@ let print_percentiles json output hist outliers =
       |> Seq.filter (fun (_, (c, _)) -> c > 0.)
       |> Seq.map (fun (i, (c, g)) ->
           ( string_of_int i,
+            let g_s = ns_to_s (float_of_int g) in
             Json.Gc_stats.
-              {
-                wall_time = c;
-                gc_time = to_sec g;
-                gc_overhead = to_sec g *. 100. /. c;
-              } ))
+              { wall_time = c; gc_time = g_s; gc_overhead = g_s *. 100. /. c }
+          ))
       |> List.of_seq
     in
     let domain_alloc_stats =
@@ -177,7 +177,7 @@ let print_percentiles json output hist outliers =
           {
             count = outliers.count;
             mean_latency = outlier_mean_ms;
-            max_latency = outliers.max |> float_of_int |> ms;
+            max_latency = outliers.max |> float_of_int |> ns_to_ms;
           };
         allocations =
           {
@@ -221,14 +221,15 @@ let print_percentiles json output hist outliers =
     Array.iteri
       (fun i (c, g) ->
         if c > 0. then
+          let g_s = ns_to_s (float_of_int g) in
           data :=
             List.append !data
               [
                 [
                   string_of_int i;
                   Printf.sprintf "%.2f" c;
-                  Printf.sprintf "%.2f" (to_sec g);
-                  Printf.sprintf "%.2f" (to_sec g *. 100. /. c);
+                  Printf.sprintf "%.2f" g_s;
+                  Printf.sprintf "%.2f" (g_s *. 100. /. c);
                 ];
               ])
       (Array.combine domain_elapsed_times domain_gc_times);
@@ -244,14 +245,14 @@ let print_percentiles json output hist outliers =
     Printf.fprintf oc "Percentile \t Latency (ms)\n";
     Fun.flip Array.iter percentiles (fun p ->
         Printf.fprintf oc "%.4f \t %.2f\n" p
-          (float_of_int (H.value_at_percentile hist p) |> ms));
+          (float_of_int (H.value_at_percentile hist p) |> ns_to_ms));
     if outliers.count > 0 then
       Printf.fprintf oc
         "#[Beyond histogram (> %.0f ms):\t%d events,\t mean (ms):\t%.2f,\t max \
          (ms):\t%.2f]\n"
-        (float_of_int highest_trackable_value |> ms)
+        (float_of_int highest_trackable_value |> ns_to_ms)
         outliers.count outlier_mean_ms
-        (float_of_int outliers.max |> ms);
+        (float_of_int outliers.max |> ns_to_ms);
     Printf.fprintf oc "\n";
     print_global_allocation_stats oc;
     print_per_domain_stats oc;
