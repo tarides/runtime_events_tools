@@ -46,7 +46,7 @@ let terminate_and_reap handle =
   and retry () =
     if Time.now_float_s () >= deadline then false
     else (
-      Time.sleep_no_eintr terminate_wait_interval;
+      Time.sleep terminate_wait_interval;
       wait ())
   in
   wait ()
