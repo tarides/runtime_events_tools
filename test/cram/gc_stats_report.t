@@ -2,6 +2,7 @@ Test for isolation of domain gc stats in presence of reused ring ids.
 
 Spawn and join many domains in sequence:
   $ cat > seq.ml <<'EOF'
+  > [@@@alert "-do_not_spawn_domains-unsafe_multidomain"]
   > let () =
   >   for _ = 1 to 50 do
   >     Domain.join (Domain.spawn (fun () ->
