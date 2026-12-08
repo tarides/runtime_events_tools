@@ -181,7 +181,7 @@ let print_percentiles json output hist outliers =
           };
         allocations =
           {
-            total_heap;
+            total_heap = Some total_heap;
             minor_heap = !minor_words;
             major_heap = Some !major_words;
             promoted_words = !promoted_words;

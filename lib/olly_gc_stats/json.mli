@@ -38,9 +38,11 @@ module Gc_stats : sig
   (** statistical outliers *)
 
   type allocations = {
-    total_heap : float0;
+    total_heap : float0 option;
+        (** OCaml >= 5.3 <=> this and [major_heap] are present *)
     minor_heap : float0;
     major_heap : float0 option;
+        (** OCaml >= 5.3 <=> this and [total_heap] are present *)
     promoted_words : float0;
     promoted_pct : percentage;
   }
