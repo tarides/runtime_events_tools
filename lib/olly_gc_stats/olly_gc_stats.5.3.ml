@@ -23,7 +23,7 @@ let print_global_allocation_stats oc =
   Printf.fprintf oc "\n"
 
 let print_per_domain_stats oc =
-  Printf.fprintf oc "Per domain stats: \n";
+  Printf.fprintf oc "Per domain allocations:\n";
   let data =
     ref [ [ "Domain"; "Total"; "Minor"; "Promoted"; "Major"; "Promoted(%)" ] ]
   in
@@ -49,7 +49,8 @@ let print_per_domain_stats oc =
             ])
     (Array.combine domain_minor_words domain_promoted_words
     |> Array.combine domain_major_words);
-  print_table oc !data
+  print_table oc !data;
+  Printf.fprintf oc "\n"
 
 let print_percentiles json output hist outliers =
   let outlier_mean_ms = outlier_mean_ms outliers in
@@ -216,7 +217,7 @@ let print_percentiles json output hist outliers =
       (let hwm_kb = Olly_common.Process_poller.high_watermark_rss () in
        if hwm_kb = -1 then "<unavailable>" else Int.to_string hwm_kb);
     Printf.fprintf oc "\n";
-    Printf.fprintf oc "Per domain stats:\n";
+    Printf.fprintf oc "Per domain time:\n";
     let data = ref [ [ "Domain"; "Wall"; "GC(s)"; "GC(%)" ] ] in
     Array.iteri
       (fun i (c, g) ->
