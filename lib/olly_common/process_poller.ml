@@ -67,7 +67,7 @@ let start ~alive_check ~pid ~ring_file ~interval ~sample_rss =
       if still_alive then (
         if sample_rss then
           sample_peak_rss ~pid ~ring_file ~peak_rss ~hwm ~excludes_ring;
-        Time.sleep_at_least stop_flag interval;
+        Time.sleep_at_least ~stop_flag interval;
         start_loop ()))
   in
   let domain =

@@ -46,7 +46,7 @@ let terminate_and_reap handle =
   and retry () =
     if Unix.gettimeofday () >= deadline then false
     else (
-      Time.sleep_no_eintr terminate_wait_interval;
+      Time.sleep_at_least terminate_wait_interval;
       wait ())
   in
   wait ()

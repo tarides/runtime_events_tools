@@ -148,7 +148,7 @@ let create_cursor_when_ready ~ring_wait_timeout ~ring_wait_interval ~dir ~pid
            (match last_error with None -> "" | Some msg -> " " ^ msg))
     end
     else begin
-      Time.sleep_no_eintr ring_wait_interval;
+      Time.sleep_at_least ring_wait_interval;
       wait ()
     end
   in
@@ -362,7 +362,7 @@ let collect_events ~sample_rss process_poller_sleep poll_sleep child callbacks =
           (* Read from the child process *)
           while Process_poller.is_alive () && not (Atomic.get interrupted) do
             Runtime_events.read_poll child.cursor callbacks None |> ignore;
-            if poll_sleep > 0.0 then Time.sleep_no_eintr poll_sleep
+            if poll_sleep > 0.0 then Time.sleep_at_least poll_sleep
           done;
           (* Do one more poll in case there are any remaining events we've missed *)
           Runtime_events.read_poll child.cursor callbacks None |> ignore))
