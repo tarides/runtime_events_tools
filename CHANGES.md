@@ -1,45 +1,46 @@
 ### 0.5.5
-* Plug the FXT trace library into `olly_bare` (#186, @klakplok)
+* Support building with OxCaml (#161, #187, @edwintorok)
+* Label the two per-domain tables distinctly in the human-readable `gc-stats` output,
+  and fix the README command lines (#185, @klakplok)
 * Omit the meaningless `total_heap` field from `gc-stats` output on OCaml < 5.3 (#184, @klakplok)
-* Expose `--ring-file-timeout` and `--ring-file-interval` options (#176, @ngorogiannis)
+* Plug the FXT trace library into `olly_bare`, which allowed bumping max supported domain 
+  count to 4096, consistent with OCaml >=5.3 (#186, @klakplok)
+* Replace the `trace` and `trace-fuchsia` dependencies with a custom FXT
+  library focused on write performance. Fixed FXT and JSON trace trace discrepancies (#166, @tmcgilchrist, @klakplok)
 * Fix per-domain GC overhead and inconsistent per-domain tables in `gc-stats`,
   and false failures in `validate-gc-stats` (#167, @klakplok)
-* Replace the `trace` and `trace-fuchsia` dependencies with a custom FXT
-  library focused on write performance (#166, @tmcgilchrist, @klakplok)
+* Expose `--ring-file-timeout` and `--ring-file-interval` options (#176, @ngorogiannis)
 * Report the kernel-maintained high watermark RSS of the process on Linux / Windows only (#168, @ngorogiannis)
-* Deprecate the `latency` command, and document in `olly --help` that olly
-  and the traced program must be built with the same OCaml compiler (#162, @ngorogiannis)
-* Support building with OxCaml (#161, @edwintorok)
-* Don't tokenize positional arguments containing spaces (#160, @ngorogiannis)
 * Exclude the runtime events ring buffer from the max RSS reported by
   `gc-stats`, on Linux, macOS, Windows and FreeBSD. (#151, #152, #154, #158, @ngorogiannis)
+* Don't tokenize positional arguments containing spaces (#160, @ngorogiannis)
+* Deprecate the `latency` command, and document in `olly --help` that olly
+  and the traced program must be built with the same OCaml compiler (#162, @ngorogiannis)
+* Document what `--emit-counters` emits, linking to the runtime tracing manual
+  and the `Runtime_events` API reference (#123, @tmcgilchrist)
 * Handle `STW_HANDLER`/`EV_MINOR` events in `gc-stats` (#145, @edwintorok)
 * Approximate missing ring start/stop events (#144, @edwintorok)
 * Add `olly validate-gc-stats [FILE.json]...` to sanity check `gc-stats` JSON output (#143, @edwintorok)
 * Emit valid JSON from `gc-stats` and `trace`, using Jsont (#140, #141, @edwintorok)
-* Document what `--emit-counters` emits, linking to the runtime tracing manual
-  and the `Runtime_events` API reference (#123, @tmcgilchrist)
+* Emit nanosecond precision timestamps in the JSON backend of `trace`   (#141, @edwintorok)
+* Make the package installable on Windows, which requires OCaml >= 5.3 (#135, @ngorogiannis)
+* Report lost words, not events (#126, @ngorogiannis)
+* Count explicit GC calls made by any domain, not just the main one (#127, @ngorogiannis)
 * Give each domain its own track in Fuchsia output (#130, @ngorogiannis)
 * Propagate exit codes from child processes (#128, @edwintorok)
-* Report lost words, not events (#126, @ngorogiannis) 
-* Count explicit GC calls (`Gc.compact`, `Gc.major`, `Gc.full_major`) made by any
-  domain, not just the main one (#127, @ngorogiannis)
+* Wait for the traced process to initialise its ring buffers (#109, @ngorogiannis)
+* Report a failure to launch or attach as an error, and don't print empty statistics (#109, @ngorogiannis)
 * Check process status from a dedicated domain (#100, @ngorogiannis)
 * gc-stats no longer prints a (zeroed) stats block when the run fails; it now reports only the error (#100, @ngorogiannis)
-* Wait for the traced process to initialise its ring buffers (#109, @ngorogiannis)
-* Report a failure to launch or attach to the traced process as an error
-  rather than an uncaught exception, and don't print empty statistics
-  when nothing was collected (#109, @ngorogiannis)
 * Add a `stats-reliable` field to the JSON output, recording whether events were lost (#106, @ngorogiannis)
-* Report lost events count only at end of run (#96, @ngorogiannis)
+* Add OCaml 5.5 implementation of `gc-stats` using word sized counters (#90, @tmcgilchrist)
 * Sample max RSS usage from a dedicated domain (#96, @ngorogiannis)
 * Record and don't crash on latencies above histogram threshold (#93, @ngorogiannis)
 * Extract common code between gc stats implementations for OCaml 5.0 and 5.3 (#93, @ngorogiannis)
-* Add OCaml 5.5 implementation of `gc-stats` using word sized counters (#90, @tmcgilchrist)
-* Keep the events file if `OCAML_RUNTIME_EVENTS_PRESERVE` is set, print the
-  `gc-stats` captured so far on Ctrl-C, and fix `gc-stats --attach` (#88, @tmcgilchrist)
 * Report peak RSS during `gc-stats` (#85, @udesou)
 * Report more GC allocation statistics in `gc-stats` (#61, @tmcgilchrist)
+* Keep the events file if `OCAML_RUNTIME_EVENTS_PRESERVE` is set, print the
+  `gc-stats` captured so far on Ctrl-C, and fix `gc-stats --attach` (#88, @tmcgilchrist)
 
 ### 0.5.4
 * Reinstate olly latency command. (#86, @tmcgilchrist)
