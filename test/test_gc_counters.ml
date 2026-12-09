@@ -84,15 +84,30 @@ let explicit_gc_counted () =
   in
   Sys.remove json_out;
   let json = parse_json ~text in
-  Alcotest.(check int)
-    "forced minor collections from a non-main domain" expected_calls
-    (collection_count ~text json "forced_minor");
-  Alcotest.(check int)
-    "compactions from a non-main domain" expected_calls
-    (collection_count ~text json "compactions");
-  Alcotest.(check int)
-    "forced major collections from a non-main domain" expected_calls
-    (collection_count ~text json "forced_major")
+  let counts =
+    List.map
+      (fun name -> (name, collection_count ~text json name))
+      [ "forced_minor"; "forced_major"; "compactions" ]
+  in
+  (* Diagnostic: report every counter together with olly's own view of the
+     run, so a CI failure shows whether olly saw lost events (stats_reliable,
+     the "Lost N ring buffer words" line on stderr) or undercounted without
+     noticing. *)
+  if List.exists (fun (_, n) -> n <> expected_calls) counts then
+    Alcotest.failf
+      "expected %d of each explicit GC call, got %s@\n\
+       OCaml %s@\n\
+       stats_reliable: %s@\n\
+       olly stderr:@\n\
+       %s@\n\
+       gc-stats json:@\n\
+       %s"
+      expected_calls
+      (String.concat ", "
+         (List.map (fun (name, n) -> Printf.sprintf "%s=%d" name n) counts))
+      Sys.ocaml_version
+      (Yojson.Safe.to_string (Yojson.Safe.Util.member "stats_reliable" json))
+      err text
 
 let () =
   let open Alcotest in
