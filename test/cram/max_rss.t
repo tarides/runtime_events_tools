@@ -21,8 +21,13 @@ Where the ring's pages can be attributed to it, the reported peak must not
 grow with the ring; leaving the ring in adds ~7.5MB at this size. Where they
 cannot, olly says so and there is nothing to check.
 
+The threshold is set to near half that because the two runs differ by noise.
+Linux's VmRSS is only approximate (per-CPU counters on kernels 6.2 to ~6.15), 
+and the ring and the RSS are not read simultaneously. A 2.3MB difference
+has been seen on a many-core arm64 host.
+
   $ growth=$(( ${large:-0} - ${small:-0} ))
-  $ if [ "$excluded" = false ] || [ "$growth" -lt 2000 ]; then
+  $ if [ "$excluded" = false ] || [ "$growth" -lt 4000 ]; then
   >   echo ok
   > else
   >   echo "max RSS grew by ${growth}kB with a 16x larger ring"
