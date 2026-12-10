@@ -66,7 +66,6 @@ let process_launch_slow_start () =
           not (String.starts_with ~prefix:"OCAML_RUNTIME_EVENTS_" entry))
       |> Array.of_seq)
   in
-  let launched = Unix.gettimeofday () in
   let handle =
     Platform.create_process_env executable
       [| executable; string_of_float delay |]
@@ -77,6 +76,10 @@ let process_launch_slow_start () =
   let pid = Platform.pid_of_handle handle in
   let ring_file = Filename.concat dir (string_of_int pid ^ ".events") in
   let remove_ring () = try Sys.remove ring_file with Sys_error _ -> () in
+  (* We cannot assert the absence of the ring before launch, as the path 
+     depends on the PID. Hopefully, 0.5s of waiting in the child are enough
+     to ensure that it's not created yet here. *)
+  let absent_at_launch = not (Sys.file_exists ring_file) in
   match
     Launch.create_cursor_when_ready ~ring_wait_timeout:5.
       ~ring_wait_interval:0.005 ~dir ~pid ~handle ~executable
@@ -96,8 +99,8 @@ let process_launch_slow_start () =
                (Runtime_events.Callbacks.create ())
                None);
           Alcotest.(check bool)
-            "the ring buffer was not there for the taking at launch" true
-            (Unix.gettimeofday () -. launched >= delay))
+            "the ring buffer was present at launch when it should not" true
+            absent_at_launch)
   | exception exn ->
       (* [create_cursor_when_ready] has reaped the child on every path that
          raises. *)
