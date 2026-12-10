@@ -380,6 +380,11 @@ let read_poll =
         in
         read_poll_inner None
 
+let rec drain_events ?interrupted child callbacks =
+  if not (match interrupted with Some a -> Atomic.get a | None -> false) then
+    let n_events = read_poll child.cursor callbacks None in
+    if n_events > 0 then drain_events ?interrupted child callbacks
+
 let collect_events ~sample_rss process_poller_sleep poll_sleep child callbacks =
   let old_handler =
     Sys.signal Sys.sigint
@@ -398,11 +403,11 @@ let collect_events ~sample_rss process_poller_sleep poll_sleep child callbacks =
       Fun.protect ~finally (fun () ->
           (* Read from the child process *)
           while Process_poller.is_alive () && not (Atomic.get interrupted) do
-            read_poll child.cursor callbacks None |> ignore;
+            drain_events ~interrupted child callbacks;
             if poll_sleep > 0.0 then Time.sleep poll_sleep
           done;
           (* Do one more poll in case there are any remaining events we've missed *)
-          read_poll child.cursor callbacks None |> ignore))
+          drain_events child callbacks))
 
 type 'r acceptor_fn = int -> Runtime_events.Timestamp.t -> 'r
 
