@@ -45,22 +45,6 @@ type t = {
 
 let poller : t option Atomic.t = Atomic.make None
 
-(* [sleep_at_least stop_flag interval] sleeps for [interval] seconds, in subdivisions 
-    of [stop_check_interval] seconds. For each [stop_check_interval], [stop_flag] is 
-    consulted, and if true, an early return is triggered. *)
-let stop_check_interval = 0.05
-
-let sleep_at_least stop_flag interval =
-  let deadline = Unix.gettimeofday () +. interval in
-  let rec sleep_until_deadline () =
-    let remaining = deadline -. Unix.gettimeofday () in
-    if remaining > 0.0 && not (Atomic.get stop_flag) then (
-      (try Unix.sleepf (Float.min remaining stop_check_interval)
-       with Unix.Unix_error (Unix.EINTR, _, _) -> ());
-      sleep_until_deadline ())
-  in
-  sleep_until_deadline ()
-
 (* Waking the domain immediately could be done with a self-pipe, and on Windows 
   that has to be a [socketpair], since [select] there accepts none but sockets. OCaml
   emulates [socketpair] on Windows via an AF_UNIX socket at a path from GetTempFileName 
@@ -83,7 +67,7 @@ let start ~alive_check ~pid ~ring_file ~interval ~sample_rss =
       if still_alive then (
         if sample_rss then
           sample_peak_rss ~pid ~ring_file ~peak_rss ~hwm ~excludes_ring;
-        sleep_at_least stop_flag interval;
+        Time.sleep_at_least ~stop_flag interval;
         start_loop ()))
   in
   let domain =

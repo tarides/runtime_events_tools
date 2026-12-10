@@ -116,7 +116,7 @@ let check_max_domains (child : subprocess) =
 let create_cursor_when_ready ~ring_wait_timeout ~ring_wait_interval ~dir ~pid
     ~(handle : Platform.handle) ~executable =
   let ring_file = ring_file_of_pid dir pid in
-  let deadline = Unix.gettimeofday () +. ring_wait_timeout in
+  let deadline = Time.now_float_s () +. ring_wait_timeout in
   let child_exited () =
     match Platform.waitpid [ Unix.WNOHANG ] handle with
     | None -> false
@@ -136,7 +136,7 @@ let create_cursor_when_ready ~ring_wait_timeout ~ring_wait_interval ~dir ~pid
            "%s exited before initialising its runtime events ring buffer %s. \
             Was it built with OCaml 5.0 or later?"
            executable ring_file)
-    else if Unix.gettimeofday () >= deadline then begin
+    else if Time.now_float_s () > deadline then begin
       (* We cannot monitor the child and are about to bail out, so do not
          leave it running behind us. *)
       ignore (Platform.terminate_and_reap handle);
@@ -148,8 +148,7 @@ let create_cursor_when_ready ~ring_wait_timeout ~ring_wait_interval ~dir ~pid
            (match last_error with None -> "" | Some msg -> " " ^ msg))
     end
     else begin
-      (try Unix.sleepf ring_wait_interval
-       with Unix.Unix_error (Unix.EINTR, _, _) -> ());
+      Time.sleep_at_least ring_wait_interval;
       wait ()
     end
   in
@@ -343,7 +342,6 @@ let events_start = Atomic.make 0L
 let events_done = Atomic.make 0L
 let events_start_timestamp_ns () = Atomic.get events_start
 let events_done_timestamp_ns () = Atomic.get events_done
-let now () = Timestamp.(get_current () |> to_int64)
 
 let collect_events ~sample_rss process_poller_sleep poll_sleep child callbacks =
   let old_handler =
@@ -353,20 +351,18 @@ let collect_events ~sample_rss process_poller_sleep poll_sleep child callbacks =
   Fun.protect
     ~finally:(fun () -> Sys.set_signal Sys.sigint old_handler)
     (fun () ->
-      Atomic.set events_start (now ());
+      Atomic.set events_start (Time.now_int64_ns ());
       Process_poller.start ~alive_check:child.alive ~pid:child.pid
         ~ring_file:child.ring_file ~interval:process_poller_sleep ~sample_rss;
       let finally () =
-        Atomic.set events_done (now ());
+        Atomic.set events_done (Time.now_int64_ns ());
         Process_poller.stop ()
       in
       Fun.protect ~finally (fun () ->
           (* Read from the child process *)
           while Process_poller.is_alive () && not (Atomic.get interrupted) do
             Runtime_events.read_poll child.cursor callbacks None |> ignore;
-            if poll_sleep > 0.0 then
-              try Unix.sleepf poll_sleep
-              with Unix.Unix_error (Unix.EINTR, _, _) -> ()
+            if poll_sleep > 0.0 then Time.sleep_at_least poll_sleep
           done;
           (* Do one more poll in case there are any remaining events we've missed *)
           Runtime_events.read_poll child.cursor callbacks None |> ignore))

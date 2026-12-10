@@ -44,11 +44,10 @@ let terminate_and_reap handle =
     | exception Unix.Unix_error ((Unix.ECHILD | Unix.EBADF), _, _) -> true
     | exception Unix.Unix_error (Unix.EINTR, _, _) -> retry ()
   and retry () =
-    Unix.gettimeofday () < deadline
-    &&
-    ((try Unix.sleepf terminate_wait_interval
-      with Unix.Unix_error (Unix.EINTR, _, _) -> ());
-     wait ())
+    if Unix.gettimeofday () >= deadline then false
+    else (
+      Time.sleep_at_least terminate_wait_interval;
+      wait ())
   in
   wait ()
 
