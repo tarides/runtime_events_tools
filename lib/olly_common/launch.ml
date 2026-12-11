@@ -345,6 +345,43 @@ let events_start_timestamp_ns () = Atomic.get events_start
 let events_done_timestamp_ns () = Atomic.get events_done
 let now () = Timestamp.(get_current () |> to_int64)
 
+(* In OCaml up to 5.5, [Runtime_events.read_poll] can fail with "corrupt
+   stream" when the traced program writes to the ring faster than olly reads
+   it (issue ocaml/#14151). [caml_runtime_events_read_poll] (in
+   [otherlibs/runtime_events/runtime_events_consumer.c]) checks a message
+   header's length before checking whether the program has already
+   overwritten that message. An overwritten header can hold any value, so
+   the length check fails and the function reports corruption instead of lost
+   events. ocaml/ocaml#15016 fixes this on trunk.
+
+   [read_poll] attempts to work-around the issue for OCaml versions that do 
+   not have #15016. On this failure the cursor position for that domain is 
+   unchanged. The next poll compares it with the ring head, reports the 
+   overwritten words as lost, and moves the position to the ring head. If a poll 
+   fails again and no words were reported lost since the previous failure, the 
+   stream is really corrupt, and the exception is raised. *)
+let read_poll =
+  match Sys.ocaml_release with
+  | { major; minor; _ } when major > 5 || (major = 5 && minor >= 6) ->
+      Runtime_events.read_poll
+  | _ ->
+      fun cursor callbacks max_events ->
+        let have_lost_words_increased = function
+          | None -> true
+          | Some previously_lost ->
+              Lost_events.event_words_lost () > previously_lost
+        in
+        let rec read_poll_inner previously_lost_opt =
+          try Runtime_events.read_poll cursor callbacks max_events
+          with
+          | Failure msg
+          when msg = "Runtime_events: corrupt stream"
+               && have_lost_words_increased previously_lost_opt
+          ->
+            read_poll_inner (Some (Lost_events.event_words_lost ()))
+        in
+        read_poll_inner None
+
 let collect_events ~sample_rss process_poller_sleep poll_sleep child callbacks =
   let old_handler =
     Sys.signal Sys.sigint
@@ -363,13 +400,13 @@ let collect_events ~sample_rss process_poller_sleep poll_sleep child callbacks =
       Fun.protect ~finally (fun () ->
           (* Read from the child process *)
           while Process_poller.is_alive () && not (Atomic.get interrupted) do
-            Runtime_events.read_poll child.cursor callbacks None |> ignore;
+            read_poll child.cursor callbacks None |> ignore;
             if poll_sleep > 0.0 then
               try Unix.sleepf poll_sleep
               with Unix.Unix_error (Unix.EINTR, _, _) -> ()
           done;
           (* Do one more poll in case there are any remaining events we've missed *)
-          Runtime_events.read_poll child.cursor callbacks None |> ignore))
+          read_poll child.cursor callbacks None |> ignore))
 
 type 'r acceptor_fn = int -> Runtime_events.Timestamp.t -> 'r
 

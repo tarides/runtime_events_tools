@@ -95,9 +95,7 @@ let process_launch_slow_start () =
         (fun () ->
           (* Usable, not merely created. *)
           ignore
-            (Runtime_events.read_poll cursor
-               (Runtime_events.Callbacks.create ())
-               None);
+            (Launch.read_poll cursor (Runtime_events.Callbacks.create ()) None);
           Alcotest.(check bool)
             "the ring buffer was present at launch when it should not" true
             absent_at_launch)
