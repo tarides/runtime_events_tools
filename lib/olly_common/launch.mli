@@ -72,6 +72,9 @@ type consumer_config = {
   ring_wait_interval : float;
 }
 
+val read_poll :
+  Runtime_events.cursor -> Runtime_events.Callbacks.t -> int option -> int
+
 val events_start_timestamp_ns : unit -> int64
 val events_done_timestamp_ns : unit -> int64
 val olly : consumer_config -> exec_config -> unit
