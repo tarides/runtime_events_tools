@@ -35,7 +35,7 @@ let terminate_wait_interval = 0.005
 
 let terminate_and_reap handle =
   terminate handle;
-  let deadline = Unix.gettimeofday () +. terminate_wait_timeout in
+  let deadline = Time.now_float_s () +. terminate_wait_timeout in
   let rec wait () =
     match waitpid [ Unix.WNOHANG ] handle with
     | Some _ -> true
@@ -44,10 +44,9 @@ let terminate_and_reap handle =
     | exception Unix.Unix_error ((Unix.ECHILD | Unix.EBADF), _, _) -> true
     | exception Unix.Unix_error (Unix.EINTR, _, _) -> retry ()
   and retry () =
-    if Unix.gettimeofday () >= deadline then false
+    if Time.now_float_s () >= deadline then false
     else (
-      (try Unix.sleepf terminate_wait_interval
-       with Unix.Unix_error (Unix.EINTR, _, _) -> ());
+      Time.sleep_no_eintr terminate_wait_interval;
       wait ())
   in
   wait ()

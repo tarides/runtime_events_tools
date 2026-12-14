@@ -43,9 +43,9 @@ let forced_major_collections = ref 0
 let compactions = ref 0
 
 (* conversions *)
-let to_sec x = float_of_int x /. 1_000_000_000.
-let ms ns = ns /. 1_000_000.
-let mean_latency hist = H.mean hist |> ms
+let ns_to_s x = x /. 1_000_000_000.
+let ns_to_ms ns = ns /. 1_000_000.
+let mean_latency hist = H.mean hist |> ns_to_ms
 
 let elapsed t =
   if (not t.reliable) && t.start_time < Float.epsilon then 0.
@@ -53,11 +53,12 @@ let elapsed t =
     let end_time =
       if t.reliable then t.end_time
       else
-        Olly_common.Launch.events_done_timestamp_ns () |> Int64.to_int |> to_sec
+        Olly_common.Launch.events_done_timestamp_ns ()
+        |> Int64.to_float |> ns_to_s
     and start_time =
       if t.start_time < Float.epsilon then
         Olly_common.Launch.events_start_timestamp_ns ()
-        |> Int64.to_int |> to_sec
+        |> Int64.to_float |> ns_to_s
       else t.start_time
     in
     end_time -. start_time
@@ -66,11 +67,11 @@ let domain_elapsed_times () =
   Array.mapi (fun i t -> domain_completed_times.(i) +. elapsed t) domain_times
 
 let max_latency hist outliers =
-  float_of_int (max (H.max hist) outliers.max) |> ms
+  float_of_int (max (H.max hist) outliers.max) |> ns_to_ms
 
 let outlier_mean_ms outliers =
   if outliers.count = 0 then 0.
-  else float_of_int outliers.total /. float_of_int outliers.count |> ms
+  else float_of_int outliers.total /. float_of_int outliers.count |> ns_to_ms
 
 (* Record [latency] into [hist], or, if it is too large for the histogram,
    fold it into [outliers]. A non-positive latency is normally never expected. *)
@@ -157,7 +158,7 @@ let print_latency_only json output hist outliers =
       percentiles |> Array.to_seq
       |> Seq.map (fun percentile ->
           let value =
-            H.value_at_percentile hist percentile |> float_of_int |> ms
+            H.value_at_percentile hist percentile |> float_of_int |> ns_to_ms
           in
           (Printf.sprintf "%.4f" percentile, value))
       |> List.of_seq
@@ -168,15 +169,15 @@ let print_latency_only json output hist outliers =
     Printf.fprintf oc "\n";
     Printf.fprintf oc "GC latency profile:\n";
     Printf.fprintf oc "#[Mean (ms):\t%.2f,\t Stddev (ms):\t%.2f]\n" mean_latency
-      (H.stddev hist |> ms);
+      (H.stddev hist |> ns_to_ms);
     Printf.fprintf oc "#[Min (ms):\t%.2f,\t max (ms):\t%.2f]\n"
-      (float_of_int (H.min hist) |> ms)
+      (float_of_int (H.min hist) |> ns_to_ms)
       max_latency;
     Printf.fprintf oc "\n";
     Printf.fprintf oc "Percentile \t Latency (ms)\n";
     Fun.flip Array.iter percentiles (fun p ->
         Printf.fprintf oc "%.4f \t %.2f\n" p
-          (float_of_int (H.value_at_percentile hist p) |> ms)))
+          (float_of_int (H.value_at_percentile hist p) |> ns_to_ms)))
 
 let is_gc_phase = function
   | Runtime_events.EV_MAJOR | Runtime_events.EV_STW_LEADER
