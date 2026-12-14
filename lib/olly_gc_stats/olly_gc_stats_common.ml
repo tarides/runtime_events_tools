@@ -322,11 +322,22 @@ let validate_assoc_map t f map =
 
 let validate_opt t f = function None -> Ok () | Some x -> f t x
 
+let validate_ocaml_version (t : Json.Gc_stats.t) =
+  match
+    (t.allocations.major_heap, t.allocations.total_heap, t.domain_alloc_stats)
+  with
+  | Some _, Some _, Some _ -> (* >= 5.3 *) Ok ()
+  | None, None, None -> (* < 5.3 *) Ok ()
+  | _ ->
+      Error
+        [ "Could not determine the OCaml version that produced these stats" ]
+
+let is_53_plus (t : Json.Gc_stats.t) =
+  (* Only >= 5.3 writes this field. *)
+  Option.is_some t.allocations.major_heap
+
 let validate_domain_alloc_stats t opt =
-  let is_53_plus =
-    Sys.ocaml_release.major > 5 || Sys.ocaml_release.minor >= 3
-  in
-  match (opt, is_53_plus) with
+  match (opt, is_53_plus t) with
   | None, true -> Error [ "Missing domain_alloc_stats" ]
   | None, false -> Ok ()
   | Some stats, _ -> validate_assoc_map t validate_domain_alloc_stat stats
@@ -334,24 +345,23 @@ let validate_domain_alloc_stats t opt =
 let current_version = 3
 
 let validate_total_heap (t : Json.Gc_stats.t) =
-  match (t.allocations.total_heap, t.allocations.major_heap) with
-  | Some total_heap, Some major_heap (* >= 5.3 *) ->
-      check_eq "total_heap = minor - promoted + major" Format.pp_print_int
-        ~expected:
-          (t.allocations.minor_heap -. t.allocations.promoted_words
-           +. major_heap
-          |> Float.to_int)
-        (Float.to_int total_heap)
-  | None, None -> (* < 5.3 *) Ok ()
-  | None, Some _ -> (* bad format *) Error [ "Missing allocations.total_heap" ]
-  | Some _, None ->
-      (* either a bad format or an old dev version: some dev versions used
-         to output this combo, but the computation was wrong; in either case,
-         we consider the stats as broken and fail *)
-      Error [ "Missing allocations.major_heap" ]
+  if is_53_plus t then
+    match (t.allocations.total_heap, t.allocations.major_heap) with
+    | Some total_heap, Some major_heap ->
+        check_eq "total_heap = minor - promoted + major" Format.pp_print_int
+          ~expected:
+            (t.allocations.minor_heap -. t.allocations.promoted_words
+             +. major_heap
+            |> Float.to_int)
+          (Float.to_int total_heap)
+    | _ ->
+        (* Inconsistent combination already reported by [validate_ocaml_version] *)
+        assert false
+  else Ok ()
 
 let validate_json (t : Json.Gc_stats.t) =
   let domains = List.length t.domain_stats in
+  Result.bind (validate_ocaml_version t) @@ fun () ->
   check_range "1 <= version <= 3" Format.pp_print_int ~lo:1 ~hi:current_version
     t.version
   &&& check_range "0 <= cpu_time <= wall_time*domains" pp_s ~lo:0.
