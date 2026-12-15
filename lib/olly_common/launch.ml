@@ -123,36 +123,38 @@ let create_cursor_when_ready ~ring_wait_timeout ~ring_wait_interval ~dir ~pid
     | Some _ -> true
     | exception Unix.Unix_error (Unix.EINTR, _, _) -> false
   in
-  let rec wait () =
-    if not (ring_header_ready ring_file) then retry None
+  let last_error = ref None in
+  let get_cursor () =
+    if not (ring_header_ready ring_file) then None
     else
       match Runtime_events.create_cursor (Some (dir, pid)) with
-      | cursor -> cursor
-      | exception Failure msg -> retry (Some msg)
-  and retry last_error =
-    if child_exited () then
-      fail
-        (Printf.sprintf
-           "%s exited before initialising its runtime events ring buffer %s. \
-            Was it built with OCaml 5.1 or later?"
-           executable ring_file)
-    else if Time.now_float_s () > deadline then begin
-      (* We cannot monitor the child and are about to bail out, so do not
-         leave it running behind us. *)
-      ignore (Platform.terminate_and_reap handle);
-      fail
-        (Printf.sprintf
-           "gave up after %.1fs waiting for %s to initialise its runtime \
-            events ring buffer %s.%s Was it built with OCaml 5.x?"
-           ring_wait_timeout executable ring_file
-           (match last_error with None -> "" | Some msg -> " " ^ msg))
-    end
-    else begin
-      Time.sleep ring_wait_interval;
-      wait ()
-    end
+      | cursor -> Some cursor
+      | exception Failure msg ->
+          last_error := Some msg;
+          None
   in
-  wait ()
+  let check () =
+    match get_cursor () with
+    | Some _ as some -> some
+    | None when child_exited () ->
+        fail
+          (Printf.sprintf
+             "%s exited before initialising its runtime events ring buffer %s. \
+              Was it built with OCaml 5.1 or later?"
+             executable ring_file)
+    | None when Time.now_float_s () > deadline ->
+        (* We cannot monitor the child and are about to bail out, so do not
+         leave it running behind us. *)
+        ignore (Platform.terminate_and_reap handle);
+        fail
+          (Printf.sprintf
+             "gave up after %.1fs waiting for %s to initialise its runtime \
+              events ring buffer %s.%s Was it built with OCaml 5.x?"
+             ring_wait_timeout executable ring_file
+             (match !last_error with None -> "" | Some msg -> " " ^ msg))
+    | None -> None
+  in
+  Time.poll_until_some ring_wait_interval check |> Option.get
 
 let str_of_status status =
   let open Sys_backport in
@@ -401,11 +403,11 @@ let collect_events ~sample_rss process_poller_sleep poll_sleep child callbacks =
         Process_poller.stop ()
       in
       Fun.protect ~finally (fun () ->
-          (* Read from the child process *)
-          while Process_poller.is_alive () && not (Atomic.get interrupted) do
-            drain_events ~interrupted child callbacks;
-            if poll_sleep > 0.0 then Time.sleep poll_sleep
-          done;
+          Time.poll_until ~stop_flag:interrupted poll_sleep (fun () ->
+              if not (Process_poller.is_alive ()) then true
+              else (
+                drain_events ~interrupted child callbacks;
+                false));
           (* Do one more poll in case there are any remaining events we've missed *)
           drain_events child callbacks))
 
