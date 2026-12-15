@@ -1,6 +1,6 @@
 # Runtime events tools
 
-A collection of observability tools around the [runtime events tracing](https://ocaml.org/manual/runtime-tracing.html) system introduced in OCaml 5.0.
+A collection of observability tools around the [runtime events tracing](https://ocaml.org/manual/runtime-tracing.html) system introduced in OCaml 5.0. Due to bugs present in OCaml 5.0, the minimum OCaml version supported by this package is OCaml 5.1.
 
 To install runtime_events_tools:
 

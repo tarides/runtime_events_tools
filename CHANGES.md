@@ -1,3 +1,6 @@
+### Unreleased
+* Drop support for OCaml 5.0 (@ngorogiannis)
+
 ### 0.5.5
 * Support building with OxCaml (#161, #187, @edwintorok)
 * Label the two per-domain tables distinctly in the human-readable `gc-stats` output,

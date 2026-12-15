@@ -27,7 +27,6 @@ jobs:
       fail-fast: false
       matrix:
         ocaml-compiler:
-          - "5.0"
           - "5.1"
           - "5.2"
           - "5.3"
@@ -46,19 +45,10 @@ jobs:
           # string, and so looked for a garbled file name. Fixed by
           # ocaml/ocaml#13089.
           - os: windows-latest
-            ocaml-compiler: "5.0"
-          - os: windows-latest
             ocaml-compiler: "5.1"
           - os: windows-latest
             ocaml-compiler: "5.2"
-          # OCaml 5.0 doesn't build on ubuntu as of 26.04
-          # due to a gcc version bump.
-          - os: ubuntu-latest
-            ocaml-compiler: "5.0"
         include:
-          - os: ubuntu-24.04
-            ocaml-compiler: "5.0"
-            opam-repositories: "default: https://opam.ocaml.org"
           - os: ubuntu-latest
             ocaml-compiler: "ocaml-variants.5.4.0+ox"
             opam-repositories: |

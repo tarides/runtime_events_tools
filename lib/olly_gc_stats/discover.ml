@@ -31,7 +31,7 @@ let () =
     if List.for_all has_counter counters then Some suffix else None
   in
   let shim =
-    List.find_map check counters_to_suffix |> Option.value ~default:"5.0"
+    List.find_map check counters_to_suffix |> Option.value ~default:"5.1"
   in
   C.Flags.write_lines "gc_counters_shim.suffix" [ shim ];
   C.Flags.write_lines "olly_gc_stats.suffix" [ min "5.3" shim ]
