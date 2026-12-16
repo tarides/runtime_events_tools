@@ -1,4 +1,34 @@
 Test for GC time during Domain.join:
-  $ olly gc-stats --json -o test.json ../run_domain_gc.exe
-  $ ../test_gc_no_outliers.exe test.json
- 
+  $ export OCAML_RUNTIME_EVENTS_PRESERVE=1
+  $ olly gc-stats --dir . --json -o test.json ../run_domain_gc.exe
+  $ zstd <$(ls -1 *.events) >events.gz
+  $ ../test_gc_no_outliers.exe test.json || { base64 events.gz; exit 1; }
+  $ rm -f *.events
+  $ olly gc-stats --dir . --json -o test.json ../run_domain_gc.exe
+  $ zstd <$(ls -1 *.events) >events.gz
+  $ ../test_gc_no_outliers.exe test.json || { base64 events.gz; exit 1; }
+  $ rm -f *.events
+  $ olly gc-stats --dir . --json -o test.json ../run_domain_gc.exe
+  $ zstd <$(ls -1 *.events) >events.gz
+  $ ../test_gc_no_outliers.exe test.json || { base64 events.gz; exit 1; }
+  $ rm -f *.events
+  $ olly gc-stats --dir . --json -o test.json ../run_domain_gc.exe
+  $ zstd <$(ls -1 *.events) >events.gz
+  $ ../test_gc_no_outliers.exe test.json || { base64 events.gz; exit 1; }
+  $ rm -f *.events
+  $ olly gc-stats --dir . --json -o test.json ../run_domain_gc.exe
+  $ zstd <$(ls -1 *.events) >events.gz
+  $ ../test_gc_no_outliers.exe test.json || { base64 events.gz; exit 1; }
+  $ rm -f *.events
+  $ olly gc-stats --dir . --json -o test.json ../run_domain_gc.exe
+  $ zstd <$(ls -1 *.events) >events.gz
+  $ ../test_gc_no_outliers.exe test.json || { base64 events.gz; exit 1; }
+  $ rm -f *.events
+  $ olly gc-stats --dir . --json -o test.json ../run_domain_gc.exe
+  $ zstd <$(ls -1 *.events) >events.gz
+  $ ../test_gc_no_outliers.exe test.json || { base64 events.gz; exit 1; }
+  $ rm -f *.events
+  $ olly gc-stats --dir . --json -o test.json ../run_domain_gc.exe
+  $ zstd <$(ls -1 *.events) >events.gz
+  $ ../test_gc_no_outliers.exe test.json || { base64 events.gz; exit 1; }
+  $ rm -f *.events
