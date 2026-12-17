@@ -10,7 +10,7 @@ homepage: "https://github.com/tarides/runtime_events_tools"
 bug-reports: "https://github.com/tarides/runtime_events_tools/issues"
 depends: [
   "dune" {>= "3.18"}
-  "ocaml" {>= "5.0.0~"}
+  "ocaml" {>= "5.1.0~"}
   "cmdliner" {>= "2.0.0"}
   "odoc" {with-doc}
 ]
