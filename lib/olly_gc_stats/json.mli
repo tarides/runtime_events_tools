@@ -22,14 +22,6 @@ type s = float
 type percentage = s
 (** percentages between [[0%, 100%]] *)
 
-module Latency : sig
-  type t = { mean_latency : ms; max_latency : ms; distr_latency : ms assoc_map }
-  (** GC latency, a minimal subset of {!type:Gc_stats.t} *)
-
-  val jsont : t Jsont.t
-  (** JSON encoding of {!type:t} *)
-end
-
 module Gc_stats : sig
   type domain_stat = { wall_time : s; gc_time : s; gc_overhead : percentage }
   (** per OCaml domain statistics *)

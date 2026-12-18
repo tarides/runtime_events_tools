@@ -1,7 +1,7 @@
 Helper to hide the OCaml version olly was built with:
   $ strip_ver() { sed 's/(here, [^)]*)/(here, VERSION)/'; }
 
-Top-level help shows all subcommands including latency:
+Top-level help shows all subcommands:
   $ olly --help=plain
   NAME
          olly - An observability tool for OCaml programs
@@ -17,10 +17,6 @@ Top-level help shows all subcommands including latency:
              Save the runtime trace to file.
   
          validate-gc-stats [--jsonlines] [OPTION]… [JSONFILE]…
-  
-         (Deprecated) latency [OPTION]… [EXECUTABLE]…
-             (Use the gc-stats subcommand instead.) Report the GC latency
-             profile.
   
   COMMON OPTIONS
          --help[=FMT] (default=auto)
@@ -258,76 +254,6 @@ GC stats subcommand help:
          Use olly COMMAND --help for help on a single command.
   EXIT STATUS
          olly gc-stats exits with:
-  
-         0   on success.
-  
-         123 on indiscriminate errors reported on standard error.
-  
-         124 on command line parsing errors.
-  
-         125 on unexpected internal errors (bugs).
-  
-  BUGS
-         Check bug reports at
-         http://github.com/tarides/runtime_events_tools/issues.
-  
-  SEE ALSO
-         olly(1)
-  
-Latency subcommand help:
-  $ olly latency --help=plain | strip_ver
-  NAME
-         (Deprecated) olly-latency - (Use the gc-stats subcommand instead.)
-         Report the GC latency profile.
-  
-  SYNOPSIS
-         (Deprecated) olly latency [OPTION]… [EXECUTABLE]…
-  
-  DESCRIPTION
-         Report the GC latency profile. This includes mean, standard deviation
-         and percentile latency profile of GC events.
-  
-  ARGUMENTS
-         EXECUTABLE
-             Executable and arguments to trace. NB the executable must be
-             compiled against the same OCaml version as olly (here, VERSION).
-             Prepend -- to protect arguments that start with a dash.
-  
-  OPTIONS
-         -a [directory:]pid, --attach=[directory:]pid
-             Attach to the process with the given PID. The directory containing
-             the PID.events file may be specified. This option cannot be
-             combined with EXECUTABLE.
-  
-         -d dir, --dir=dir
-             Sets the directory where the .events files containing the runtime
-             event tracing system’s ring buffers will be located. If not
-             specified a temporary directory will be used.
-  
-         --freq=freq (absent=0.1)
-             Set the interval that olly sleeps in seconds, after performing a
-             [Runtime_events.read_poll]. Fractions of seconds are supported. A
-             value of 0.0 will skip sleeping altogether.
-  
-         --json
-             Print the output in json instead of human-readable format.
-  
-         -o output, --output=output
-             Redirect the output of `olly` to specified file. The output of the
-             command is not redirected.
-  
-  COMMON OPTIONS
-         These options are common to all commands.
-  
-         --help[=FMT] (default=auto)
-             Show this help in format FMT. The value FMT must be one of auto,
-             pager, groff or plain. With auto, the format is pager or plain
-             whenever the TERM env var is dumb or undefined.
-  
-  MORE HELP
-         Use olly COMMAND --help for help on a single command.
-  EXIT STATUS
-         olly latency exits with:
   
          0   on success.
   

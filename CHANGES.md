@@ -1,4 +1,5 @@
 ### Unreleased
+* Remove the deprecated `latency` command (@ngorogiannis)
 * Drop support for OCaml 5.0, 5.1 and 5.2 (@ngorogiannis)
 
 ### 0.5.5

@@ -64,28 +64,6 @@ type percentage = float
 
 let percentage_jsont = Jsont.number
 
-module Latency = struct
-  type t = { mean_latency : ms; max_latency : ms; distr_latency : ms assoc_map }
-  [@@deriving_inline jsont]
-
-  let _ = fun (_ : t) -> ()
-
-  let jsont =
-    let make mean_latency max_latency distr_latency =
-      { mean_latency; max_latency; distr_latency }
-    in
-    Jsont.Object.map ~kind:"T" make
-    |> Jsont.Object.mem "mean_latency" ms_jsont ~enc:(fun t -> t.mean_latency)
-    |> Jsont.Object.mem "max_latency" ms_jsont ~enc:(fun t -> t.max_latency)
-    |> Jsont.Object.mem "distr_latency" (assoc_map_jsont ms_jsont)
-         ~enc:(fun t -> t.distr_latency)
-    |> Jsont.Object.finish
-
-  let _ = jsont
-
-  [@@@deriving.end]
-end
-
 module Gc_stats = struct
   type domain_stat = { wall_time : s; gc_time : s; gc_overhead : percentage }
   [@@deriving_inline jsont]
