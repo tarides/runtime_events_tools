@@ -4,7 +4,7 @@
  (libraries dune-configurator))
 
 (rule
- (targets gc_counters_shim.suffix olly_gc_stats.suffix)
+ (targets gc_counters_shim.suffix)
  (action
   (run ./discover.exe)))
 
@@ -21,11 +21,6 @@
    ((pps ppx_deriving_jsont)
     json)))
  (libraries olly_common hdr_histogram jsont jsont.bytesrw))
-
-(rule
- (copy#
-  "olly_gc_stats.%{read-lines:olly_gc_stats.suffix}.ml"
-  "olly_gc_impl.ml"))
 
 (rule
  (copy#
