@@ -1,3 +1,6 @@
+val current_version : int
+(** current version of the Json format *)
+
 val print : out_channel -> 'a Jsont.t -> 'a -> unit
 (** [print out jsont v] formats [v] as json using [jsont], and writes it to the
     [out]put channel.

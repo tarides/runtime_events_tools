@@ -1,5 +1,3 @@
-open Olly_gc_stats_common
-
 let ( &&& ) a b =
   match (a, b) with
   | Ok (), Ok () -> Ok ()
@@ -108,8 +106,8 @@ let validate_total_heap (t : Json.Gc_stats.t) =
 
 let validate_json (t : Json.Gc_stats.t) =
   let domains = List.length t.domain_stats in
-  check_range "1 <= version <= 3" Format.pp_print_int ~lo:1 ~hi:current_version
-    t.version
+  check_range "1 <= version <= 3" Format.pp_print_int ~lo:1
+    ~hi:Json.current_version t.version
   &&& check_range "0 <= cpu_time <= wall_time*domains" pp_s ~lo:0.
         ~hi:(t.wall_time *. float_of_int domains)
         t.cpu_time
@@ -172,7 +170,7 @@ let validate_gc_stats jsonlines files =
                    match ver with
                    | Error _ as e -> e
                    | Ok v ->
-                       if v.version != current_version then
+                       if v.version != Json.current_version then
                          (* skip different versions *)
                          Ok ()
                        else

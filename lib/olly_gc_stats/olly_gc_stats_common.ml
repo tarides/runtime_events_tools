@@ -132,8 +132,6 @@ let is_gc_phase = function
       true
   | _ -> false
 
-let current_version = 3
-
 let stats_reliable () =
   let domain_times_reliable =
     domain_times

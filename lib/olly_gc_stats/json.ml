@@ -1,3 +1,5 @@
+let current_version = 3
+
 (** Default %.17g from Jsont results in very long numbers, because it is likely
     it'll end with .999. %f defaults to 6 fractional digits. Although this may
     be OK for latencies (which are measured in ms), it may be desirable to have
