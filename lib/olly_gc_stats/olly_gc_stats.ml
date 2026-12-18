@@ -81,7 +81,6 @@ let gc_stats_cmd =
 
 let validate_gc_stats_cmd =
   let open Cmdliner in
-  (*  let open Olly_common.Cli in*)
   let info = Cmd.info "validate-gc-stats" in
   let doc = "The JSON file to validate" in
   let open Term.Syntax in
@@ -92,44 +91,6 @@ let validate_gc_stats_cmd =
     let doc = "Input is in JSON Lines format" in
     Arg.(value & flag & info [ "jsonlines" ] ~doc)
   in
-  Olly_gc_impl.validate_gc_stats jsonlines files
-
-let latency_cmd =
-  let open Cmdliner in
-  let open Olly_common.Cli in
-  let json_option =
-    let doc = "Print the output in json instead of human-readable format." in
-    Arg.(value & flag & info [ "json" ] ~docv:"json" ~doc)
-  in
-
-  let output_option =
-    let doc =
-      "Redirect the output of `olly` to specified file. The output of the \
-       command is not redirected."
-    in
-    Arg.(
-      value
-      & opt (some string) None
-      & info [ "o"; "output" ] ~docv:"output" ~doc)
-  in
-
-  let man =
-    [
-      `S Manpage.s_description;
-      `P
-        "Report the GC latency profile. This includes mean, standard deviation \
-         and percentile latency profile of GC events.";
-      `Blocks help_secs;
-    ]
-  in
-  let doc = "Report the GC latency profile." in
-  let deprecated = "(Use the gc-stats subcommand instead.)" in
-  let info = Cmd.info "latency" ~doc ~sdocs ~man ~deprecated in
-
-  Cmd.v info
-    Term.(
-      ret
-        (const Olly_gc_impl.latency $ freq_option $ json_option $ output_option
-       $ runtime_events_dir $ exec_args 0))
+  Validate_gc_stats.validate_gc_stats jsonlines files
 
 module Json = Json
