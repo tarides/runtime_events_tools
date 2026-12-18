@@ -81,7 +81,6 @@ let gc_stats_cmd =
 
 let validate_gc_stats_cmd =
   let open Cmdliner in
-  (*  let open Olly_common.Cli in*)
   let info = Cmd.info "validate-gc-stats" in
   let doc = "The JSON file to validate" in
   let open Term.Syntax in
@@ -92,6 +91,6 @@ let validate_gc_stats_cmd =
     let doc = "Input is in JSON Lines format" in
     Arg.(value & flag & info [ "jsonlines" ] ~doc)
   in
-  Olly_gc_impl.validate_gc_stats jsonlines files
+  Validate_gc_stats.validate_gc_stats jsonlines files
 
 module Json = Json
