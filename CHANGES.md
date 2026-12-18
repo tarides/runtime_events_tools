@@ -1,5 +1,5 @@
 ### Unreleased
-* Drop support for OCaml 5.0 (@ngorogiannis)
+* Drop support for OCaml 5.0, 5.1 and 5.2 (@ngorogiannis)
 
 ### 0.5.5
 * Support building with OxCaml (#161, #187, @edwintorok)

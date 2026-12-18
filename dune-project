@@ -17,7 +17,7 @@
  (description "Various tools for the runtime events tracing system in OCaml")
  (maintenance_intent "(latest)")
  (depends
-  (ocaml (>= "5.1.0~"))
+  (ocaml (>= "5.3.0~"))
   (hdr_histogram (>= "0.0.6"))
   (cmdliner (>= 2.0.0))
   dune-configurator
@@ -34,5 +34,5 @@
  (description "Various tools for the runtime events tracing system in OCaml: minimal dependencies")
  (maintenance_intent "(latest)")
  (depends
-  (ocaml (>= "5.1.0~"))
+  (ocaml (>= "5.3.0~"))
   (cmdliner (>= 2.0.0))))

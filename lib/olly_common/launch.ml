@@ -60,8 +60,7 @@ exception Fail of string
 
 let fail msg = raise (Fail msg)
 
-(* OCaml 5.1 and 5.2 cap the number of domains at 128.
-   From 5.3, the default is still 128, the cap can be raised
+(* The default number of domains is 128, the cap can be raised
    with OCAMLRUNPARAM=d=N, up to 4096. *)
 let max_domains = 4096
 
@@ -134,7 +133,7 @@ let create_cursor_when_ready ~ring_wait_timeout ~ring_wait_interval ~dir ~pid
       fail
         (Printf.sprintf
            "%s exited before initialising its runtime events ring buffer %s. \
-            Was it built with OCaml 5.1 or later?"
+            Was it built with OCaml 5.x?"
            executable ring_file)
     else if Unix.gettimeofday () >= deadline then begin
       (* We cannot monitor the child and are about to bail out, so do not
