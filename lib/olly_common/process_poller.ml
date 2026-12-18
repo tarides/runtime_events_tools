@@ -60,19 +60,17 @@ let start ~alive_check ~pid ~ring_file ~interval ~sample_rss =
   let peak_rss = Atomic.make 0 in
   let hwm = Atomic.make (-1) in
   let excludes_ring = Atomic.make true in
-  let rec start_loop () =
-    if not @@ Atomic.get stop_flag then (
-      let still_alive = alive_check () in
-      Atomic.set alive still_alive;
-      if still_alive then (
-        if sample_rss then
+  let main_loop () =
+    Time.poll_until ~stop_flag interval (fun () ->
+        let still_alive = alive_check () in
+        Atomic.set alive still_alive;
+        if still_alive && sample_rss then
           sample_peak_rss ~pid ~ring_file ~peak_rss ~hwm ~excludes_ring;
-        Time.sleep ~stop_flag interval;
-        start_loop ()))
+        not still_alive)
   in
   let domain =
     Domain.spawn (fun () ->
-        Fun.protect ~finally:(fun () -> Atomic.set alive false) start_loop)
+        Fun.protect ~finally:(fun () -> Atomic.set alive false) main_loop)
   in
   Atomic.set poller
     (Some { stop_flag; domain; alive; peak_rss; excludes_ring; hwm })

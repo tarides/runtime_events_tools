@@ -34,22 +34,23 @@ let terminate_wait_timeout = 2.0
 let terminate_wait_interval = 0.005
 
 let terminate_and_reap handle =
+  let exception Timeout in
   terminate handle;
   let deadline = Time.now_float_s () +. terminate_wait_timeout in
-  let rec wait () =
-    match waitpid [ Unix.WNOHANG ] handle with
-    | Some _ -> true
-    | None -> retry ()
-    (* Nothing left to reap: already gone, or never ours. *)
-    | exception Unix.Unix_error ((Unix.ECHILD | Unix.EBADF), _, _) -> true
-    | exception Unix.Unix_error (Unix.EINTR, _, _) -> retry ()
-  and retry () =
-    if Time.now_float_s () >= deadline then false
-    else (
-      Time.sleep terminate_wait_interval;
-      wait ())
+  let wait () =
+    if Time.now_float_s () >= deadline then raise Timeout
+    else
+      match waitpid [ Unix.WNOHANG ] handle with
+      | Some _ -> true
+      | None -> false
+      (* Nothing left to reap: already gone, or never ours. *)
+      | exception Unix.Unix_error ((Unix.ECHILD | Unix.EBADF), _, _) -> true
+      | exception Unix.Unix_error (Unix.EINTR, _, _) -> false
   in
-  wait ()
+  try
+    Time.poll_until terminate_wait_interval wait;
+    true
+  with Timeout -> false
 
 external get_rss_and_ring_kb : pid:int -> ring_file:string -> int * int * int
   = "olly_rss_and_ring_kb"
